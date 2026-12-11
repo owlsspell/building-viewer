@@ -1,8 +1,13 @@
 import { Canvas } from '@react-three/fiber'
 import { OrbitControls, Center, GizmoHelper, GizmoViewport } from '@react-three/drei'
 import { BuildingModel } from './BuildingModel'
+import { CameraRig } from './CameraRig'
+import { useRef } from 'react'
+import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib'
 
 export function BuildingScene() {
+  const controlsRef = useRef<OrbitControlsImpl | null>(null)
+
   return (
     <Canvas
       camera={{ position: [10, 10, 10], fov: 50 }}
@@ -28,8 +33,11 @@ export function BuildingScene() {
         <BuildingModel />
       </Center>
 
-      {/* Camera controls for rotating, panning, and zooming */}
-      <OrbitControls makeDefault />
+      {/* Camera controls with damping enabled */}
+      <OrbitControls ref={controlsRef} makeDefault enableDamping dampingFactor={0.05} />
+
+      {/* Camera rig for smooth fly-to animations */}
+      <CameraRig controlsRef={controlsRef} />
 
       {/* Orientation gizmo in the corner */}
       <GizmoHelper alignment="bottom-right" margin={[80, 80]}>

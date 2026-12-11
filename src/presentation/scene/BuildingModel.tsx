@@ -36,12 +36,16 @@ export function BuildingModel() {
     document.body.style.cursor = 'default'
   }
 
-  // Handle click on mesh
+  // Handle click on mesh - cycles through floors for demonstration
   const handleClick = (e: ThreeEvent<PointerEvent>) => {
     e.stopPropagation()
     if (e.object instanceof THREE.Mesh) {
       console.log('Clicked mesh:', e.object.name || e.object.uuid)
-      setSelectedFloorId('floor-2')
+      const floors = ['floor-1', 'floor-2', 'floor-3', 'floor-4']
+      const current = useSelectionStore.getState().selectedFloorId
+      const currentIndex = current ? floors.indexOf(current) : -1
+      const nextIndex = (currentIndex + 1) % floors.length
+      setSelectedFloorId(floors[nextIndex])
     }
   }
 
@@ -62,4 +66,5 @@ export function BuildingModel() {
 
 // Preload the model for better performance
 useGLTF.preload('/models/building.glb')
+
 
