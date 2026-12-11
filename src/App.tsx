@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import { initVanillaScene } from './sandbox/vanilla'
 import { FiberScene } from './sandbox/FiberScene'
 import { BuildingScene } from './presentation/scene/BuildingScene'
+import { InfoPanel } from './presentation/ui/InfoPanel'
 import './App.css'
 
 function App() {
@@ -22,7 +23,10 @@ function App() {
   return (
     <div style={{ width: '100vw', height: '100vh', margin: 0, padding: 0, overflow: 'hidden', background: '#111', position: 'relative' }}>
       {mode === 'viewer' ? (
-        <BuildingScene />
+        <>
+          <BuildingScene />
+          <InfoPanel />
+        </>
       ) : mode === 'fiber' ? (
         <FiberScene />
       ) : (
@@ -46,11 +50,11 @@ function App() {
         zIndex: 10
       }}>
         <h2 style={{ margin: '0 0 8px 0', fontSize: '18px' }}>
-          {mode === 'viewer' ? 'Building Viewer (Stage 1)' : mode === 'fiber' ? 'React Three Fiber Sandbox' : 'Vanilla Three.js Sandbox'}
+          {mode === 'viewer' ? 'Building Viewer (Stage 2)' : mode === 'fiber' ? 'React Three Fiber Sandbox' : 'Vanilla Three.js Sandbox'}
         </h2>
         <p style={{ margin: '0 0 12px 0', fontSize: '14px', opacity: 0.8 }}>
           {mode === 'viewer'
-            ? 'Loaded custom GLB building model with useGLTF and OrbitControls.'
+            ? 'Interactive raycasting and Zustand state management.'
             : mode === 'fiber'
             ? 'Rendered declaratively using R3F <Canvas> and useFrame hook.'
             : 'Rendered imperatively using raw Three.js API + requestAnimationFrame.'}
@@ -105,5 +109,6 @@ function App() {
 }
 
 export default App
+
 
 

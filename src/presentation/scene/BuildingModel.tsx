@@ -2,11 +2,13 @@ import { useGLTF } from '@react-three/drei'
 import type { ThreeEvent } from '@react-three/fiber'
 import { useState, useEffect } from 'react'
 import * as THREE from 'three'
+import { useSelectionStore } from '../../application/useSelectionStore'
 
 export function BuildingModel() {
   const { scene } = useGLTF('/models/building.glb')
   const [hoveredMesh, setHoveredMesh] = useState<THREE.Mesh | null>(null)
-  console.log('hoveredMesh', hoveredMesh?.userData.name);
+  const { setSelectedFloorId } = useSelectionStore()
+  console.log('hoveredMesh', hoveredMesh?.userData.name)
 
   // Inspect model structure on mount to understand its nodes and meshes
   useEffect(() => {
@@ -23,7 +25,6 @@ export function BuildingModel() {
     e.stopPropagation()
     if (e.object instanceof THREE.Mesh) {
       setHoveredMesh(e.object)
-      // Change cursor to pointer
       document.body.style.cursor = 'pointer'
     }
   }
@@ -40,6 +41,7 @@ export function BuildingModel() {
     e.stopPropagation()
     if (e.object instanceof THREE.Mesh) {
       console.log('Clicked mesh:', e.object.name || e.object.uuid)
+      setSelectedFloorId('floor-2')
     }
   }
 
@@ -60,3 +62,4 @@ export function BuildingModel() {
 
 // Preload the model for better performance
 useGLTF.preload('/models/building.glb')
+
