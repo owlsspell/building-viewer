@@ -26,7 +26,7 @@ export function BuildingScene() {
       />
 
       {/* Ground reference helper grid */}
-      <gridHelper args={[20, 20, '#444444', '#222222']} position={[0, -2.2, 0]} />
+      <gridHelper args={[40, 40, '#444444', '#222222']} position={[0, -12.87, 0]} />
 
       {/* Center centers the loaded building model automatically at origin */}
       <Center>

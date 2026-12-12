@@ -18,28 +18,37 @@ export function CameraRig({ controlsRef }: CameraRigProps) {
   useEffect(() => {
     switch (selectedFloorId) {
       case 'floor-1':
-        targetCameraPos.current.set(6, 2, 6)
-        targetControlsTarget.current.set(0, -0.5, 0)
+        targetCameraPos.current.set(25, -8, 25)
+        targetControlsTarget.current.set(0, -10.5, 0)
         break
       case 'floor-2':
-        targetCameraPos.current.set(6, 4, 6)
-        targetControlsTarget.current.set(0, 0.5, 0)
+        targetCameraPos.current.set(25, -3, 25)
+        targetControlsTarget.current.set(0, -6.0, 0)
         break
       case 'floor-3':
-        targetCameraPos.current.set(6, 6, 6)
-        targetControlsTarget.current.set(0, 1.5, 0)
+        targetCameraPos.current.set(25, 2, 25)
+        targetControlsTarget.current.set(0, -1.5, 0)
         break
       case 'floor-4':
-        targetCameraPos.current.set(6, 8, 6)
-        targetControlsTarget.current.set(0, 2.5, 0)
+        targetCameraPos.current.set(25, 7, 25)
+        targetControlsTarget.current.set(0, 3.0, 0)
+        break
+      case 'floor-5':
+        targetCameraPos.current.set(25, 12, 25)
+        targetControlsTarget.current.set(0, 7.5, 0)
+        break
+      case 'floor-6':
+        targetCameraPos.current.set(25, 17, 25)
+        targetControlsTarget.current.set(0, 12.0, 0)
         break
       default:
         // Overview / reset view
-        targetCameraPos.current.set(10, 10, 10)
+        targetCameraPos.current.set(35, 15, 35)
         targetControlsTarget.current.set(0, 0, 0)
         break
     }
   }, [selectedFloorId])
+
 
   useFrame((state, delta) => {
     const camera = state.camera

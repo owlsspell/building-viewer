@@ -5,7 +5,7 @@ import * as THREE from 'three'
 import { useSelectionStore } from '../../application/useSelectionStore'
 
 export function BuildingModel() {
-  const { scene } = useGLTF('/models/building.glb')
+  const { scene } = useGLTF('/models/apartment-building.glb')
   const [hoveredMesh, setHoveredMesh] = useState<THREE.Mesh | null>(null)
   const { setSelectedFloorId } = useSelectionStore()
   console.log('hoveredMesh', hoveredMesh?.userData.name)
@@ -41,7 +41,7 @@ export function BuildingModel() {
     e.stopPropagation()
     if (e.object instanceof THREE.Mesh) {
       console.log('Clicked mesh:', e.object.name || e.object.uuid)
-      const floors = ['floor-1', 'floor-2', 'floor-3', 'floor-4']
+      const floors = ['floor-1', 'floor-2', 'floor-3', 'floor-4', 'floor-5', 'floor-6']
       const current = useSelectionStore.getState().selectedFloorId
       const currentIndex = current ? floors.indexOf(current) : -1
       const nextIndex = (currentIndex + 1) % floors.length
@@ -58,13 +58,13 @@ export function BuildingModel() {
       <primitive
         object={scene}
         scale={1}
-        position={[0, 2, 0]}
+        position={[0, 0, 0]}
       />
     </group>
   )
 }
 
 // Preload the model for better performance
-useGLTF.preload('/models/building.glb')
+useGLTF.preload('/models/apartment-building.glb')
 
 
