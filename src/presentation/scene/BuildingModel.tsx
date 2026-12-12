@@ -8,14 +8,12 @@ export function BuildingModel() {
   const { scene } = useGLTF('/models/apartment-building.glb')
   const [hoveredMesh, setHoveredMesh] = useState<THREE.Mesh | null>(null)
   const { setSelectedFloorId } = useSelectionStore()
-  console.log('hoveredMesh', hoveredMesh?.userData.name)
 
   // Inspect model structure on mount to understand its nodes and meshes
   useEffect(() => {
-    console.log('--- Building GLTF Scene Structure ---')
     scene.traverse((child) => {
       if ((child as THREE.Mesh).isMesh) {
-        console.log('Mesh found:', child.name, child)
+        // console.log('Mesh found:', child.name)
       }
     })
   }, [scene])
@@ -40,7 +38,6 @@ export function BuildingModel() {
   const handleClick = (e: ThreeEvent<PointerEvent>) => {
     e.stopPropagation()
     if (e.object instanceof THREE.Mesh) {
-      console.log('Clicked mesh:', e.object.name || e.object.uuid)
       const floors = ['floor-1', 'floor-2', 'floor-3', 'floor-4', 'floor-5', 'floor-6']
       const current = useSelectionStore.getState().selectedFloorId
       const currentIndex = current ? floors.indexOf(current) : -1
@@ -66,5 +63,3 @@ export function BuildingModel() {
 
 // Preload the model for better performance
 useGLTF.preload('/models/apartment-building.glb')
-
-

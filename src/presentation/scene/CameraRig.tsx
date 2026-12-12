@@ -12,7 +12,7 @@ export function CameraRig({ controlsRef }: CameraRigProps) {
   const { selectedFloorId } = useSelectionStore()
 
   // Target vectors for camera position and controls target
-  const targetCameraPos = useRef(new THREE.Vector3(10, 10, 10))
+  const targetCameraPos = useRef(new THREE.Vector3(35, 15, 35))
   const targetControlsTarget = useRef(new THREE.Vector3(0, 0, 0))
 
   useEffect(() => {
@@ -65,4 +65,3 @@ export function CameraRig({ controlsRef }: CameraRigProps) {
 
   return null
 }
-
