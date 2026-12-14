@@ -50,14 +50,14 @@ function App() {
         zIndex: 10
       }}>
         <h2 style={{ margin: '0 0 8px 0', fontSize: '18px' }}>
-          {mode === 'viewer' ? 'Building Viewer (Stage 2)' : mode === 'fiber' ? 'React Three Fiber Sandbox' : 'Vanilla Three.js Sandbox'}
+          {mode === 'viewer' ? 'Building Viewer' : mode === 'fiber' ? 'React Three Fiber Sandbox' : 'Vanilla Three.js Sandbox'}
         </h2>
         <p style={{ margin: '0 0 12px 0', fontSize: '14px', opacity: 0.8 }}>
           {mode === 'viewer'
             ? 'Interactive raycasting and Zustand state management.'
             : mode === 'fiber'
-            ? 'Rendered declaratively using R3F <Canvas> and useFrame hook.'
-            : 'Rendered imperatively using raw Three.js API + requestAnimationFrame.'}
+              ? 'Rendered declaratively using R3F <Canvas> and useFrame hook.'
+              : 'Rendered imperatively using raw Three.js API + requestAnimationFrame.'}
         </p>
         <div style={{ display: 'flex', gap: '8px' }}>
           <button

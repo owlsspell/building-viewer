@@ -1,75 +1,99 @@
-# React + TypeScript + Vite
+# Interactive 3D Building Viewer
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+> A high-performance interactive 3D building visualization application built with **React 19**, **Three.js**, and **React Three Fiber (R3F)**, structured using **Clean Architecture** principles.
 
-Currently, two official plugins are available:
+![React](https://img.shields.io/badge/React-19-blue?style=flat-square&logo=react)
+![Three.js](https://img.shields.io/badge/Three.js-r187-black?style=flat-square&logo=three.js)
+![R3F](https://img.shields.io/badge/R3F-v9-orange?style=flat-square&logo=react)
+![TypeScript](https://img.shields.io/badge/TypeScript-Strict-blue?style=flat-square&logo=typescript)
+![Vite](https://img.shields.io/badge/Vite-Fast-purple?style=flat-square&logo=vite)
+[![Live Demo](https://img.shields.io/badge/Live-Demo-brightgreen?style=flat-square&logo=vercel)](https://building-viewer-chi.vercel.app/)
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+---
 
-## React Compiler
+## 📸 Preview
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+_Interactive 3D building viewer demo:_
 
-## Expanding the ESLint configuration
+🌐 **[Try Live Demo on Vercel](https://building-viewer-chi.vercel.app/)**
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+<img src="public/readme_assets/Record.gif" width="100%"></p>
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+---
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+## 🚀 Features
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+- **Interactive 3D Scene**: Powered by React Three Fiber and Three.js with soft shadows, custom lighting, and `OrbitControls` (with damping).
+- **Raycasting & Selection**: Direct mouse raycasting on 3D meshes with hover highlighting and click selection of building floors.
+- **Smooth Camera Rig**: Cinematic camera transitions (`lerp` interpolation and damping) that fly smoothly to focus on the selected floor.
+- **Exploded View (Hybrid Spatial Binning)**: Instantly separates building floors vertically using bounding box analysis (`THREE.Box3`) to inspect interior structures, partitions, and roofs.
+- **Clean Architecture**: Strict separation of concerns (`domain`, `application`, `infrastructure`, `presentation`) making core logic independent of UI frameworks.
+- **State Management**: Global state powered by **Zustand**, connecting the 3D scene actions seamlessly with React UI panels.
+- **Repository Pattern**: Mock data repository supplying apartment details, prices, and statuses to the info panel.
 
+---
+
+## 🛠️ Tech Stack
+
+- **Core**: React 19, TypeScript (Strict mode), Vite
+- **3D Graphics**: Three.js, React Three Fiber (R3F), `@react-three/drei`
+- **State & Logic**: Zustand
+- **Testing**: Vitest
+
+---
+
+## 📁 Project Architecture
+
+Following **Clean Architecture** principles, dependencies flow inwards:
+
+```text
+src/
+  domain/          # Pure TypeScript: types (Building, Floor, Apartment), math rules
+  application/     # State stores (Zustand) and scene commands
+  infrastructure/  # External services (GLTF loader, ApartmentRepository mock)
+  presentation/
+    scene/         # R3F components: BuildingModel, CameraRig, Lights
+    ui/            # React UI components: InfoPanel, header, controls
+  shared/          # Utilities and constants
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+---
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+## 📦 Getting Started
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+### Prerequisites
 
+Ensure you have **pnpm** installed (or npm/yarn).
+
+### Installation
+
+1. Clone the repository:
+
+   ```bash
+   git clone https://github.com/your-username/building-viewer.git
+   cd building-viewer
+   ```
+
+2. Install dependencies:
+
+   ```bash
+   pnpm install
+   ```
+
+3. Run the development server:
+
+   ```bash
+   pnpm dev
+   ```
+
+4. Open [http://localhost:5173](http://localhost:5173) in your browser.
+
+---
+
+## 🧪 Running Tests
+
+Unit tests are written using **Vitest**:
+
+```bash
+pnpm test
 ```
