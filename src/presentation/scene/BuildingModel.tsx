@@ -1,115 +1,236 @@
 import { useGLTF } from '@react-three/drei'
 import { useFrame, type ThreeEvent } from '@react-three/fiber'
-import { useEffect, useRef } from 'react'
+import { useEffect, useMemo } from 'react'
 import * as THREE from 'three'
 import { useSelectionStore } from '../../application/useSelectionStore'
 
-interface FloorNodeData {
-  object: THREE.Object3D
-  originalY: number
-  floorIndex: number
+const MODEL_URL = '/models/apartment-building.glb'
+
+// 0: non-residential floor, 1..6: floor_1..floor_6, 7: roof
+const RESIDENTIAL_FLOORS = 6
+const ROOF_LEVEL = RESIDENTIAL_FLOORS + 1
+const FLOOR_NAME = /^floor_(\d+)$/i
+
+// Floor slab (0.15 m) + small margin so the slab moves along with its floor
+const CUT_BELOW_FLOOR = 0.16
+const EXPLODE_GAP = 2.2
+
+type Vertex = number[]
+
+/** Clips a polygon with a horizontal plane (Sutherland–Hodgman algorithm) */
+function clipByHeight(
+  polygon: Vertex[],
+  yOffset: number,
+  limit: number,
+  keepAbove: boolean
+): Vertex[] {
+  const result: Vertex[] = []
+  const distance = (v: Vertex) => (keepAbove ? v[yOffset] - limit : limit - v[yOffset])
+
+  polygon.forEach((a, i) => {
+    const b = polygon[(i + 1) % polygon.length]
+    const da = distance(a)
+    const db = distance(b)
+
+    if (da >= 0) result.push(a)
+    if (da >= 0 !== db >= 0) {
+      const t = da / (da - db)
+      result.push(a.map((value, k) => value + (b[k] - value) * t))
+    }
+  })
+
+  return result
 }
 
-export function BuildingModel() {
-  const { scene } = useGLTF('/models/apartment-building.glb')
-  const { setSelectedFloorId, isExploded } = useSelectionStore()
-  
-  const floorNodesRef = useRef<FloorNodeData[]>([])
+/** Splits mesh geometry into chunks by height ranges (in world coordinates) */
+function splitMeshByHeight(mesh: THREE.Mesh, cuts: number[]): (THREE.Mesh | null)[] {
+  const source = mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry.clone()
+  source.applyMatrix4(mesh.matrixWorld)
 
-  useEffect(() => {
-    const floorsMap = new Map<number, { object: THREE.Object3D; originalY: number }>()
+  // Copy all attributes (specifically color), otherwise the material might become black.
+  // position is always first, so Y lies at index 1
+  const names = [
+    'position',
+    ...Object.keys(source.attributes).filter((name) => name !== 'position'),
+  ]
+  const attributes = names.map((name) => source.getAttribute(name))
 
-    scene.traverse((child) => {
-      const match = child.name.match(/floor[_-]?(\d+)/i)
-      if (match) {
-        const floorNum = parseInt(match[1], 10)
-        // Store unique floor parent/group objects if found
-        if (!floorsMap.has(floorNum)) {
-          floorsMap.set(floorNum, {
-            object: child,
-            originalY: child.position.y,
-          })
-        }
+  const readVertex = (index: number): Vertex =>
+    attributes.flatMap((attr) =>
+      // getX..getW correctly read normalized (integer) attributes
+      [attr.getX, attr.getY, attr.getZ, attr.getW]
+        .slice(0, attr.itemSize)
+        .map((get) => get.call(attr, index))
+    )
+
+  const buckets: Vertex[][] = Array.from({ length: cuts.length + 1 }, () => [])
+  const vertexCount = source.getAttribute('position').count
+
+  for (let i = 0; i < vertexCount; i += 3) {
+    const triangle = [readVertex(i), readVertex(i + 1), readVertex(i + 2)]
+    const minY = Math.min(...triangle.map((v) => v[1]))
+    const maxY = Math.max(...triangle.map((v) => v[1]))
+
+    buckets.forEach((bucket, level) => {
+      const low = level === 0 ? -Infinity : cuts[level - 1]
+      const high = level === cuts.length ? Infinity : cuts[level]
+      if (maxY < low || minY >= high) return
+
+      const polygon = clipByHeight(clipByHeight(triangle, 1, low, true), 1, high, false)
+
+      // After clipping, split the polygon back into triangles
+      for (let k = 1; k < polygon.length - 1; k++) {
+        bucket.push(polygon[0], polygon[k], polygon[k + 1])
       }
     })
+  }
 
-    const nodes: FloorNodeData[] = []
-    floorsMap.forEach((data, floorNum) => {
-      nodes.push({
-        object: data.object,
-        originalY: data.originalY,
-        floorIndex: floorNum,
+  source.dispose()
+
+  return buckets.map((vertices, level) => {
+    if (vertices.length === 0) return null
+
+    const geometry = new THREE.BufferGeometry()
+    let offset = 0
+
+    names.forEach((name, a) => {
+      const { itemSize } = attributes[a]
+      const data = new Float32Array(vertices.length * itemSize)
+      vertices.forEach((v, i) => {
+        for (let k = 0; k < itemSize; k++) data[i * itemSize + k] = v[offset + k]
       })
+      geometry.setAttribute(name, new THREE.BufferAttribute(data, itemSize))
+      offset += itemSize
     })
 
-    floorNodesRef.current = nodes
-    console.log('Discovered floor nodes for exploded view:', nodes.length)
-  }, [scene])
+    const part = new THREE.Mesh(geometry, mesh.material)
+    part.name = `${mesh.name}__level_${level}`
+    part.castShadow = mesh.castShadow
+    part.receiveShadow = mesh.receiveShadow
+    return part
+  })
+}
 
-  // Animate floors positions using lerp in useFrame
-  useFrame(() => {
-    floorNodesRef.current.forEach(({ object, originalY, floorIndex }) => {
-      // Offset multiplier: higher floors get more offset when exploded
-      const targetY = isExploded ? originalY + (floorIndex - 1) * 2.2 : originalY
-      object.position.y = THREE.MathUtils.lerp(object.position.y, targetY, 0.1)
+/** Rebuilds a copy of the scene: one group per level */
+function buildLevels(scene: THREE.Object3D) {
+  // Clone to avoid mutating the scene in useGLTF cache
+  const source = scene.clone(true)
+  source.updateMatrixWorld(true)
+
+  const model = new THREE.Group()
+  const levels = Array.from({ length: ROOF_LEVEL + 1 }, (_, level) => {
+    const group = new THREE.Group()
+    group.name = `level_${level}`
+    group.userData.level = level
+    model.add(group)
+    return group
+  })
+
+  const floorNodes: { node: THREE.Object3D; level: number }[] = []
+  const sharedMeshes: THREE.Mesh[] = []
+
+  const collect = (node: THREE.Object3D) => {
+    const level = Number(node.name.match(FLOOR_NAME)?.[1])
+
+    if (level >= 1 && level <= RESIDENTIAL_FLOORS) {
+      floorNodes.push({ node, level })
+      return // child meshes of the floor travel along with the group
+    }
+    if (node instanceof THREE.Mesh) sharedMeshes.push(node)
+    node.children.forEach(collect)
+  }
+  collect(source)
+
+  // Level bounding boxes are taken directly from Floor_N groups
+  const boxes = new Map(
+    floorNodes.map(({ node, level }) => [level, new THREE.Box3().setFromObject(node)])
+  )
+  const cuts: number[] = []
+  for (let level = 1; level <= RESIDENTIAL_FLOORS; level++) {
+    const box = boxes.get(level)
+    if (!box) throw new Error(`Model missing group Floor_${level}`)
+    cuts.push(box.min.y - CUT_BELOW_FLOOR)
+  }
+  // Upper bound of the top floor = roof start
+  cuts.push(boxes.get(RESIDENTIAL_FLOORS)!.max.y)
+
+  // Walls, glazing, framework, etc. are continuous meshes across the whole building, so we cut them
+  const parts: THREE.BufferGeometry[] = []
+  sharedMeshes.forEach((mesh) => {
+    splitMeshByHeight(mesh, cuts).forEach((part, level) => {
+      if (!part) return
+      levels[level].add(part)
+      parts.push(part.geometry)
     })
   })
 
-  // Handle pointer over mesh
+  floorNodes.forEach(({ node, level }) => levels[level].attach(node))
+
+  return { model, levels, parts }
+}
+
+const isResidential = (level: number) => level >= 1 && level <= RESIDENTIAL_FLOORS
+
+function findLevel(object: THREE.Object3D | null): number | null {
+  while (object) {
+    if (object.userData.level !== undefined) return object.userData.level
+    object = object.parent
+  }
+  return null
+}
+
+export function BuildingModel() {
+  const { scene } = useGLTF(MODEL_URL)
+  const isExploded = useSelectionStore((s) => s.isExploded)
+  const setSelectedFloorId = useSelectionStore((s) => s.setSelectedFloorId)
+
+  const { model, levels, parts } = useMemo(() => buildLevels(scene), [scene])
+
+  // Звільняємо лише ті геометрії, які створили самі
+  useEffect(() => () => parts.forEach((geometry) => geometry.dispose()), [parts])
+
+  useEffect(
+    () => () => {
+      document.body.style.cursor = 'default'
+    },
+    []
+  )
+
+  useFrame((_, delta) => {
+    levels.forEach((group, level) => {
+      const target = isExploded ? level * EXPLODE_GAP : 0
+      group.position.y = THREE.MathUtils.damp(group.position.y, target, 6, delta)
+    })
+  })
+
   const handlePointerOver = (e: ThreeEvent<PointerEvent>) => {
     e.stopPropagation()
-    if (e.object instanceof THREE.Mesh) {
-      document.body.style.cursor = 'pointer'
-    }
+    const level = findLevel(e.object)
+    const clickable = level !== null && isResidential(level)
+    document.body.style.cursor = clickable ? 'pointer' : 'default'
   }
 
-  // Handle pointer out of mesh
   const handlePointerOut = (e: ThreeEvent<PointerEvent>) => {
     e.stopPropagation()
     document.body.style.cursor = 'default'
   }
 
-  // Handle click on mesh - cycles through floors for demonstration
-  const handleClick = (e: ThreeEvent<PointerEvent>) => {
+  const handleClick = (e: ThreeEvent<MouseEvent>) => {
     e.stopPropagation()
-    if (e.object instanceof THREE.Mesh) {
-      let curr: THREE.Object3D | null = e.object
-      let foundFloorId: string | null = null
+    if (e.delta > 5) return
 
-      while (curr) {
-        const parentName = curr.name || ''
-        const match = parentName.match(/floor[_-]?(\d+)/i)
-        if (match) {
-          const floorNumber = match[1]
-          foundFloorId = `floor-${floorNumber}`
-          break
-        }
-        curr = curr.parent
-      }
-
-      if (foundFloorId) {
-        console.log('Successfully selected via parent name:', foundFloorId)
-        setSelectedFloorId(foundFloorId)
-      } else {
-        console.warn('Clicked mesh has no floor parent name:', e.object.name)
-      }
-    }
+    const level = findLevel(e.object)
+    setSelectedFloorId(level !== null && isResidential(level) ? `floor-${level}` : null)
   }
 
   return (
-    <group
+    <primitive
+      object={model}
       onPointerOver={handlePointerOver}
       onPointerOut={handlePointerOut}
       onClick={handleClick}
-    >
-      <primitive
-        object={scene}
-        scale={1}
-        position={[0, 0, 0]}
-      />
-    </group>
+    />
   )
 }
 
-// Preload the model for better performance
-useGLTF.preload('/models/apartment-building.glb')
+useGLTF.preload(MODEL_URL)
