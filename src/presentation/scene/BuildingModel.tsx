@@ -9,11 +9,10 @@ export function BuildingModel() {
   const [hoveredMesh, setHoveredMesh] = useState<THREE.Mesh | null>(null)
   const { setSelectedFloorId } = useSelectionStore()
 
-  // Inspect model structure on mount to understand its nodes and meshes
   useEffect(() => {
     scene.traverse((child) => {
       if ((child as THREE.Mesh).isMesh) {
-        // console.log('Mesh found:', child.name)
+        console.log('Mesh:', child.name, '| Parent:', child.parent?.name)
       }
     })
   }, [scene])
@@ -38,11 +37,28 @@ export function BuildingModel() {
   const handleClick = (e: ThreeEvent<PointerEvent>) => {
     e.stopPropagation()
     if (e.object instanceof THREE.Mesh) {
-      const floors = ['floor-1', 'floor-2', 'floor-3', 'floor-4', 'floor-5', 'floor-6']
-      const current = useSelectionStore.getState().selectedFloorId
-      const currentIndex = current ? floors.indexOf(current) : -1
-      const nextIndex = (currentIndex + 1) % floors.length
-      setSelectedFloorId(floors[nextIndex])
+      // Traverse upwards from the clicked mesh to find a parent with "Floor_X" name
+      let curr: THREE.Object3D | null = e.object
+      let foundFloorId: string | null = null
+
+      while (curr) {
+        const parentName = curr.name || ''
+        // Match patterns like "Floor_4", "floor4", "floor-2", etc.
+        const match = parentName.match(/floor[_-]?(\d+)/i)
+        if (match) {
+          const floorNumber = match[1]
+          foundFloorId = `floor-${floorNumber}`
+          break
+        }
+        curr = curr.parent
+      }
+
+      if (foundFloorId) {
+        console.log('Successfully selected via parent name:', foundFloorId)
+        setSelectedFloorId(foundFloorId)
+      } else {
+        console.warn('Clicked mesh has no floor parent name:', e.object.name)
+      }
     }
   }
 
