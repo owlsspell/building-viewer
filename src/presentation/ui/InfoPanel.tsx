@@ -6,7 +6,7 @@ import type { Floor } from '../../domain/types'
 const FLOORS = ['floor-1', 'floor-2', 'floor-3', 'floor-4', 'floor-5', 'floor-6']
 
 export function InfoPanel() {
-  const { selectedFloorId, setSelectedFloorId } = useSelectionStore()
+  const { selectedFloorId, setSelectedFloorId, isExploded, toggleExplodedView } = useSelectionStore()
   const [floorData, setFloorData] = useState<Floor | null>(null)
 
   useEffect(() => {
@@ -71,6 +71,16 @@ export function InfoPanel() {
           Next ▶
         </button>
       </div>
+
+      <button
+        onClick={toggleExplodedView}
+        style={{
+          ...explodedButtonStyle,
+          background: isExploded ? '#ef4444' : '#10b981',
+        }}
+      >
+        {isExploded ? '📦 Collapse Building' : '🚀 Exploded View'}
+      </button>
 
       {!selectedFloorId ? (
         <p style={{ opacity: 0.7, fontSize: '14px', marginTop: '12px' }}>
@@ -191,3 +201,17 @@ const statusBadgeStyle: React.CSSProperties = {
   textTransform: 'uppercase',
   fontWeight: 'bold',
 }
+
+const explodedButtonStyle: React.CSSProperties = {
+  width: '100%',
+  marginTop: '12px',
+  padding: '10px',
+  border: 'none',
+  borderRadius: '6px',
+  color: '#fff',
+  fontSize: '14px',
+  fontWeight: 'bold',
+  cursor: 'pointer',
+  transition: 'background 0.2s',
+}
+
